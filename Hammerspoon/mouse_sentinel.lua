@@ -86,6 +86,7 @@ local display_logs = false
 -- Beeminder: daily running mean of kb% snapshots (file-backed)
 local session_kb_episodes = 0
 local session_mouse_episodes = 0
+local device_id = hs.host.localizedName() or "unknown"
 
 -- ─────────────────────────────────────────────────
 -- SAMPLES PERSISTENCE (append-only log, reload by date)
@@ -108,17 +109,18 @@ local function append_sample(kb_pct, kb_n, mouse_n, total)
 	-- Write header if file is empty
 	local size = f:seek("end")
 	if size == 0 then
-		f:write("date,timestamp,kb_pct,kb_episodes,mouse_episodes,total_episodes\n")
+		f:write("date,timestamp,kb_pct,kb_episodes,mouse_episodes,total_episodes,device_id\n")
 	end
 
 	local line = string.format(
-		"%s,%s,%d,%d,%d,%d\n",
+		"%s,%s,%d,%d,%d,%d,%s\n",
 		os.date("%Y-%m-%d"),
 		os.date("!%Y-%m-%dT%H:%M:%SZ"),
 		kb_pct,
 		kb_n,
 		mouse_n,
-		total
+		total,
+		device_id
 	)
 	f:write(line)
 	f:close()
@@ -684,7 +686,7 @@ function M.export_log()
 	local size = f:seek("end")
 	if size == 0 then
 		f:write(
-			"timestamp,mouse_ratio,mouse_episodes,kb_episodes,total_episodes,idle_threshold,adaptive,session_kb,session_mouse\n"
+			"timestamp,mouse_ratio,mouse_episodes,kb_episodes,total_episodes,idle_threshold,adaptive,session_kb,session_mouse,device_id\n"
 		)
 	end
 
@@ -693,7 +695,7 @@ function M.export_log()
 		local kb_n = total - mouse_n
 		f:write(
 			string.format(
-				"%s,%.4f,%d,%d,%d,%.1f,%s,%d,%d\n",
+				"%s,%.4f,%d,%d,%d,%.1f,%s,%d,%d,%s\n",
 				os.date("!%Y-%m-%dT%H:%M:%SZ"),
 				ratio,
 				mouse_n,
@@ -702,7 +704,8 @@ function M.export_log()
 				adaptive_threshold or M.config.idle_gap_seconds,
 				adaptive_threshold and "true" or "false",
 				session_kb_episodes,
-				session_mouse_episodes
+				session_mouse_episodes,
+				device_id
 			)
 		)
 	end
